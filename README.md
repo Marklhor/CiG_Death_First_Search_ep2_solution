@@ -4,7 +4,7 @@
 
 Five standalone C# solutions to the same [CodinGame puzzle](https://www.codingame.com/ide/puzzle/death-first-search-episode-2). Each turn, cut one link to stop the agent from reaching a gateway.
 
-**Try it yourself.** Open a source file, click **Raw**, copy the entire file and paste it into the CodinGame C# editor. Use one file at a time. Codex and Trinity live on separate branches.
+**Try it yourself.** Open a source file, click **Raw**, copy the entire file and paste it into the CodinGame C# editor. Use one file at a time.
 
 ## Versions
 
@@ -13,8 +13,8 @@ Five standalone C# solutions to the same [CodinGame puzzle](https://www.codingam
 | [Program_functional.cs](./Program_functional.cs) | Marklhor’s first version, written with local functions | 100% |
 | [Program_POO.cs](./Program_POO.cs) | Marklhor’s object-oriented version with Dijkstra and path reconstruction | 100% |
 | [Claude.cs](./Claude.cs) | Claude’s Clean Code version with 0–1 breadth-first search | 100% |
-| [Codex.cs](https://github.com/Marklhor/CiG_Death_First_Search_ep2_solution/blob/5392c64a1b40af3e5adac805b8c0eb8a31cf9100/Codex.cs) | Codex’s breadth-first search with early exits | 100% |
-| [Trinity.cs](https://github.com/Marklhor/CiG_Death_First_Search_ep2_solution/blob/50d5d9da53a5364a6895e3a9894d3a2edb567991/Trinity.cs) | Combines Marklhor’s fork detection, Claude’s free-turn model and Codex’s early exits | 100% |
+| [Codex.cs](./Codex.cs) | Codex’s breadth-first search with early exits | 100% |
+| [Trinity.cs](./Trinity.cs) | Combines Marklhor’s fork detection, Claude’s free-turn model and Codex’s early exits | 100% |
 
 Scores are reported by the repository owner. Local tests and CodinGame validation are tracked separately.
 
