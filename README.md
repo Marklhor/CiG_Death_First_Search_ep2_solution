@@ -24,6 +24,12 @@ Scores are reported by the repository owner. Local tests and CodinGame validatio
 
 A **fork** is a node connected to several gateways. If the agent reaches a fork with two exits still open, one cut cannot close both. The challenge is to decide which fork needs attention first.
 
+### From local functions to objects
+
+Both Marklhor versions store links in an adjacency matrix, compute shortest paths with Dijkstra and reconstruct routes to gateways and forks. In `Program_functional.cs`, local functions share the state of the current search. In `Program_POO.cs`, a `Dijkstra` object holds the distances, predecessors and paths. Both versions use this information to choose a cut.
+
+Codex uses a different shortcut. It first looks for a fork along paths where every intermediate node forces a cut. If none is found, it searches the reachable network for a fork, falling back to the nearest single exit.
+
 ### How Claude.cs chooses the link to sever
 
 1. If the agent is next to a gateway, sever that link.
@@ -46,28 +52,31 @@ Trinity handles immediate danger first. It then searches reachable forks in laye
 
 | Version | Lines¹ | Design strength | Trade-off |
 |---|---:|---|---|
+| Functional | 276 | Local functions keep the steps of the original algorithm together and limit their scope. | The 254-line `Main` contains seven local functions. Shared arrays and captured variables make it hard to test the search and the cut selection independently. |
 | POO | 382 | Explicit distances and paths make the original reasoning visible. | The 150-line entry point includes nested decision logic. Rebuilding matrices and paths costs time. |
 | Codex | 129 | Short methods and simple breadth-first searches make the strategy easy to follow. | It may search twice and does not rank forks by spare turns. |
 | Claude | 182 | Separate network, defender and link types express the game rules clearly. | LINQ and per-turn collections increase allocations. |
 | Trinity | 170 | Separate input, network and strategy classes reuse search state across turns. | The stopping condition and queue reuse require more care when changing the strategy. |
 
-¹ Physical source lines including comments and blank lines. Line count alone does not measure readability.
+¹ Physical source lines include comments and blank lines. Method spans include nested functions. The POO version moves path construction out of `Main`, reducing its span from 254 to 150 lines. Both versions still mix two counts in the tie-breaker for equally distant forks. They compare the number of exits at a fork with a stored count of exposed nodes along a path. A focused test where those counts differ would help clarify the intended rule.
 
 ## Local benchmark
 
-For a 100-node, eight-turn replay, Trinity took **14.94 µs** including setup, compared with **66.85 µs** for Codex, **308.09 µs** for Claude and **695.58 µs** for POO. Trinity also retained the least managed memory after loading each tested network. The original functional version was outside the comparison.
+**Functional and POO chose the same link on all 168 checked turns**, ignoring endpoint order. On the 100-node, eight-turn replay, Functional took **1,201.93 µs** including setup versus **1,391.18 µs** for POO, a 13.6% reduction. Both retained about **39.51 KiB** after loading. Functional allocated 64 fewer bytes per turn in this replay. The timing gap includes the internal stopwatch in POO, so it cannot be attributed to the programming style alone.
+
+Trinity was fastest in the eight-turn replay at **27.85 µs**, followed by Codex at **120.57 µs** and Claude at **530.97 µs**. All five solutions were measured together. The [earlier four-way results](https://github.com/Marklhor/CiG_Death_First_Search_ep2_solution/blob/6f6c6733131b45d5b690fa8c5749a10eaa2e6683/README.md#local-benchmark) are available for reference.
 
 ### Decision time in microseconds per turn
 
-| Scenario | POO | Codex | Claude | Trinity |
-|---|---:|---:|---:|---:|
-| 24 nodes | 8.135 | 1.314 | 9.019 | 0.197 |
-| 100 nodes | 90.244 | 3.150 | 44.652 | 0.368 |
-| 100 · immediate danger | 85.608 | 0.097 | 0.315 | 0.088 |
-| 100 · dense | 146.068 | 4.360 | 129.223 | 1.144 |
-| 300 nodes | 660.967 | 2.398 | 216.696 | 0.732 |
-| 100 · eight turns | 85.504 | 5.587 | 33.950 | 0.697 |
-| 101 · no forks | 85.739 | 13.820 | 59.044 | 0.262 |
+| Scenario | Functional | POO | Codex | Claude | Trinity |
+|---|---:|---:|---:|---:|---:|
+| 24 nodes | 11.839 | 14.079 | 2.628 | 13.824 | 0.307 |
+| 100 nodes | 138.492 | 159.535 | 5.897 | 70.851 | 0.709 |
+| 100 · immediate danger | 133.419 | 159.429 | 0.234 | 0.845 | 0.202 |
+| 100 · dense | 207.978 | 236.950 | 8.571 | 210.925 | 2.029 |
+| 300 nodes | 935.000 | 1113.317 | 5.171 | 368.871 | 1.681 |
+| 100 · eight turns | 143.465 | 169.883 | 9.531 | 57.923 | 1.401 |
+| 101 · no forks | 132.826 | 155.779 | 24.298 | 93.525 | 0.510 |
 
 The immediate-danger timings for Codex and Trinity are close enough that their order should be treated as a tie. More nodes do not always mean longer searches. Early exits depend on where the forks are.
 
@@ -78,39 +87,39 @@ The immediate-danger timings for Codex and Trinity are close enough that their o
 
 Each replay lasts one turn except the eight-turn scenario.
 
-| Scenario | POO | Codex | Claude | Trinity |
-|---|---:|---:|---:|---:|
-| 24 nodes | 11.37 | 6.99 | 17.65 | 2.72 |
-| 100 nodes | 102.43 | 22.76 | 75.88 | 9.01 |
-| 100 · immediate danger | 99.25 | 20.22 | 31.39 | 9.10 |
-| 100 · dense | 225.19 | 136.84 | 336.47 | 49.66 |
-| 300 nodes | 725.45 | 116.40 | 323.18 | 29.33 |
-| 100 · eight turns | 695.58 | 66.85 | 308.09 | 14.94 |
-| 101 · no forks | 99.02 | 33.76 | 89.12 | 8.64 |
+| Scenario | Functional | POO | Codex | Claude | Trinity |
+|---|---:|---:|---:|---:|---:|
+| 24 nodes | 18.04 | 19.20 | 12.60 | 26.64 | 4.28 |
+| 100 nodes | 167.28 | 185.95 | 42.97 | 128.59 | 16.44 |
+| 100 · immediate danger | 164.08 | 184.66 | 37.96 | 58.57 | 16.48 |
+| 100 · dense | 348.20 | 400.28 | 256.38 | 587.12 | 80.16 |
+| 300 nodes | 1087.93 | 1222.92 | 179.85 | 563.49 | 53.79 |
+| 100 · eight turns | 1201.93 | 1391.18 | 120.57 | 530.97 | 27.85 |
+| 101 · no forks | 154.45 | 184.17 | 59.96 | 151.90 | 16.10 |
 
 ### Managed memory retained after loading the network in KiB
 
-| Scenario | POO | Codex | Claude | Trinity |
-|---|---:|---:|---:|---:|
-| 24 nodes | 2.41 | 4.38 | 5.32 | 2.00 |
-| 100 nodes | 39.51 | 18.07 | 21.47 | 7.28 |
-| 100 · immediate danger | 39.51 | 18.07 | 21.46 | 7.28 |
-| 100 · dense | 39.52 | 42.05 | 66.14 | 15.97 |
-| 300 nodes | 352.80 | 54.60 | 65.59 | 21.84 |
-| 100 · eight turns | 39.51 | 18.07 | 21.47 | 7.28 |
-| 101 · no forks | 40.31 | 17.93 | 21.23 | 6.59 |
+| Scenario | Functional | POO | Codex | Claude | Trinity |
+|---|---:|---:|---:|---:|---:|
+| 24 nodes | 2.41 | 2.41 | 4.38 | 5.32 | 1.99 |
+| 100 nodes | 39.51 | 39.51 | 18.07 | 21.47 | 7.28 |
+| 100 · immediate danger | 39.51 | 39.51 | 18.07 | 21.46 | 7.28 |
+| 100 · dense | 39.52 | 39.52 | 42.05 | 66.14 | 15.97 |
+| 300 nodes | 352.79 | 352.79 | 54.60 | 65.59 | 21.84 |
+| 100 · eight turns | 39.51 | 39.51 | 18.07 | 21.47 | 7.28 |
+| 101 · no forks | 40.31 | 40.31 | 17.93 | 21.23 | 6.59 |
 
 ### Managed allocations per turn in bytes
 
-| Scenario | POO | Codex | Claude | Trinity |
-|---|---:|---:|---:|---:|
-| 24 nodes | 5261 | 1391 | 10004 | 152 |
-| 100 nodes | 50791 | 2983 | 35896 | 371 |
-| 100 · immediate danger | 50129 | 32 | 392 | 32 |
-| 100 · dense | 49841 | 2146 | 41316 | 923 |
-| 300 nodes | 392134 | 2194 | 113562 | 697 |
-| 100 · eight turns | 50494 | 4524 | 28640 | 148 |
-| 101 · no forks | 50867 | 8465 | 38576 | 269 |
+| Scenario | Functional | POO | Codex | Claude | Trinity |
+|---|---:|---:|---:|---:|---:|
+| 24 nodes | 5197 | 5261 | 1391 | 10004 | 152 |
+| 100 nodes | 50727 | 50791 | 2983 | 35896 | 371 |
+| 100 · immediate danger | 50065 | 50129 | 32 | 392 | 32 |
+| 100 · dense | 49777 | 49841 | 2146 | 41316 | 923 |
+| 300 nodes | 392070 | 392258 | 2194 | 113562 | 697 |
+| 100 · eight turns | 50430 | 50494 | 4524 | 28640 | 148 |
+| 101 · no forks | 50803 | 50867 | 8465 | 38576 | 269 |
 
 Retained memory estimates use 240 loaded instances and the median of three runs after garbage collection. Allocation figures measure managed bytes allocated on the executing thread during a turn. Neither measure represents peak process memory.
 
@@ -119,10 +128,10 @@ Retained memory estimates use 240 loaded instances and the median of three runs 
 ### Test conditions and limits
 
 - Intel Core i7-12700H, .NET 11, optimized in-memory compilation, tiered compilation disabled.
-- Seven scenarios with 12 deterministic inputs each, seeds 4701–4712. All four programs received the same starting graphs and agent positions. Different cuts can produce different network states on later turns.
-- The harness redirected console I/O in memory and allowed the POO loop to finish at end of input. Decision logic was unchanged. Each figure is the median of 15 batch averages after warm-up, with rotating execution order.
-- All four programs produced 168 legal cuts each in the validation pass. Trinity also passed 12,000 decision checks on 1,000 additional generated networks against an independent free-turn calculation. These tests do not establish a win rate.
-- Measured revisions were [POO and Claude](https://github.com/Marklhor/CiG_Death_First_Search_ep2_solution/tree/c632827fb0f50331848c811e55656da3b43e2596), [Codex](https://github.com/Marklhor/CiG_Death_First_Search_ep2_solution/commit/5392c64a1b40af3e5adac805b8c0eb8a31cf9100) and [Trinity](https://github.com/Marklhor/CiG_Death_First_Search_ep2_solution/commit/50d5d9da53a5364a6895e3a9894d3a2edb567991). The benchmark harness ran in memory and is not included in the repository.
+- Seven scenarios with 12 deterministic inputs each, seeds 4701–4712. All five programs received the same starting graphs and agent positions. Different cuts can produce different network states on later turns.
+- The harness redirected console I/O in memory and allowed the Functional and POO loops to finish at end of input. Decision logic was unchanged. For timing and allocation measurements, each of three runs used 15 warmed-up batches per scenario and version, rotating the order of the five programs. Tables show the median of the three run medians. On the 24-node case, Functional and POO traded places in one run.
+- Each validation pass checked 168 cuts per program (840 total). Every cut removed a live gateway link and no immediate threat was missed. Trinity also passed 12,000 decision checks on 1,000 additional generated networks against an independent free-turn calculation. These tests do not establish a win rate.
+- All five files were tested at [6f6c673](https://github.com/Marklhor/CiG_Death_First_Search_ep2_solution/tree/6f6c6733131b45d5b690fa8c5749a10eaa2e6683). The original source revisions were [Functional, POO and Claude](https://github.com/Marklhor/CiG_Death_First_Search_ep2_solution/tree/c632827fb0f50331848c811e55656da3b43e2596), [Codex](https://github.com/Marklhor/CiG_Death_First_Search_ep2_solution/commit/5392c64a1b40af3e5adac805b8c0eb8a31cf9100) and [Trinity](https://github.com/Marklhor/CiG_Death_First_Search_ep2_solution/commit/50d5d9da53a5364a6895e3a9894d3a2edb567991). The benchmark harness ran in memory and is not included in the repository.
 
 ## Original flow chart
 
